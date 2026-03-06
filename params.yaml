@@ -1,0 +1,24 @@
+# params.yaml
+# All pipeline parameters tracked by DVC.
+# Changes here trigger re-runs of dependent stages.
+
+crm:
+  n_per_segment: 200
+  seed: 42
+
+enron:
+  max_emails: 10000
+  min_word_count: 30
+
+bayesian:
+  confidence_threshold: 0.80
+  n_samples: 50000
+  n_simulated_sends: 500
+  max_generation_retries: 2
+
+generation:
+  max_few_shot_examples_per_segment: 5
+  num_variants_per_campaign: 3
+  model: claude-sonnet-4-20250514
+  temperature: 0.9
+  retry_temperature: 0.5
