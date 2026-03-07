@@ -68,7 +68,7 @@ Customer CRM Profile (POST /api/v1/generate-email)
 |          v                                                         |
 |  [2] GENERATE NODE                                                 |
 |       Loads FewShotPromptTemplate for the assigned segment.        |
-|       Calls Anthropic API three times, one per variant strategy:   |
+|       Calls Gemini API three times, one per variant strategy:      |
 |       benefit-led (A), feature-led (B), social proof-led (C).      |
 |          |                                                         |
 |          v                                                         |
@@ -383,7 +383,7 @@ POST /api/v1/generate-email  { customer profile JSON }
         |       Action: Loads few_shot_examples/young_techies.json.
         |               Builds FewShotPromptTemplate with top N examples
         |               sorted by historical CTR.
-        |               Calls Anthropic API three times in parallel,
+        |               Calls Gemini API three times in parallel,
         |               each with a different system prompt strategy:
         |                 Variant A: benefit-led, casual, urgency-driven
         |                 Variant B: feature-led, informative, data-backed
@@ -1053,7 +1053,7 @@ services:
     build: .
     ports: ["8000:8000"]
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
       - MLFLOW_TRACKING_URI=http://mlflow:5000
     depends_on: [mlflow]
     volumes:
@@ -1104,7 +1104,7 @@ GitHub Actions runs automated checks on every push and every pull request. It en
 
 **Stage 2: Unit tests per node.** Tests each LangGraph node in isolation using mock LLM responses. Verifies that the segment node correctly classifies known profile fixtures, the simulate node produces CTR values within valid bounds, and the evaluate node returns a properly structured result.
 
-**Stage 3: Integration test with mock LLM.** Runs the complete five-node LangGraph graph against a sample customer profile using pre-recorded Anthropic API responses stored in `tests/fixtures/`. Verifies that the final `CampaignState` has all required fields and that the FastAPI response schema validates via Pydantic.
+**Stage 3: Integration test with mock LLM.** Runs the complete five-node LangGraph graph against a sample customer profile using pre-recorded Gemini API responses stored in `tests/fixtures/`. Verifies that the final `CampaignState` has all required fields and that the FastAPI response schema validates via Pydantic.
 
 **Stage 4: Email quality validation.** For each email produced in the integration test, asserts that a subject line is present and under 60 characters, a greeting is present, the customer name appears in the body, a CTA string is present, and no unfilled template placeholders remain in the output.
 
@@ -1195,7 +1195,7 @@ few_shot_example_count = Gauge(
 
 **What the Grafana dashboard panels show:**
 
-The CTR distribution panel shows the spread of simulated CTRs across the last 100 campaigns per segment, making it easy to see whether one segment consistently outperforms another. The variant win rate panel tracks what percentage of campaigns each variant strategy wins per segment over time; if one variant always wins, the other two are redundant and generation diversity should be adjusted. The Bayesian confidence panel reveals how decisive the evaluator is being; values clustering near 0.81 suggest variants are too similar. The prompt version versus average CTR panel is the primary health indicator of the entire system — an upward trend confirms the evolution loop is working. The pipeline latency panel surfaces slowness in the Anthropic API or generation node. The campaigns per hour panel supports rate limit planning.
+The CTR distribution panel shows the spread of simulated CTRs across the last 100 campaigns per segment, making it easy to see whether one segment consistently outperforms another. The variant win rate panel tracks what percentage of campaigns each variant strategy wins per segment over time; if one variant always wins, the other two are redundant and generation diversity should be adjusted. The Bayesian confidence panel reveals how decisive the evaluator is being; values clustering near 0.81 suggest variants are too similar. The prompt version versus average CTR panel is the primary health indicator of the entire system — an upward trend confirms the evolution loop is working. The pipeline latency panel surfaces slowness in the Gemini API or generation node. The campaigns per hour panel supports rate limit planning.
 
 ---
 
@@ -1205,7 +1205,7 @@ The CTR distribution panel shows the spread of simulated CTRs across the last 10
 
 - Python 3.11 or higher
 - Docker and Docker Compose
-- An Anthropic API key
+- A free Google Gemini API key (get one at https://aistudio.google.com/apikey)
 - The Enron dataset downloaded and extracted to `data/raw/enron/`
 
 ### Installation
@@ -1215,7 +1215,7 @@ git clone https://github.com/your-org/mailmind.git
 cd mailmind
 
 cp .env.example .env
-# Open .env and add your ANTHROPIC_API_KEY
+# Open .env and add your GEMINI_API_KEY (free at https://aistudio.google.com/apikey)
 
 pip install -r requirements.txt
 ```
@@ -1267,9 +1267,9 @@ All runtime configuration is managed via environment variables. Copy `.env.examp
 ```bash
 # .env.example
 
-# Required
-ANTHROPIC_API_KEY=your_key_here
-ANTHROPIC_MODEL=claude-sonnet-4-20250514
+# Required (free tier at https://aistudio.google.com/apikey)
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-2.5-flash
 
 # MLflow
 MLFLOW_TRACKING_URI=http://localhost:5000

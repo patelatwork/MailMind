@@ -1,0 +1,112 @@
+{
+  "__inputs": [],
+  "__requires": [],
+  "annotations": { "list": [] },
+  "description": "MailMind campaign performance dashboard",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "legend": { "displayMode": "list" } },
+      "targets": [
+        {
+          "expr": "sum(rate(mailmind_campaigns_total[5m])) by (segment)",
+          "legendFormat": "{{segment}}"
+        }
+      ],
+      "title": "Campaigns / minute by segment",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "min": 0, "max": 1 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(mailmind_campaign_winner_ctr_bucket[10m])) by (segment)",
+          "legendFormat": "p50 CTR – {{segment}}"
+        },
+        {
+          "expr": "histogram_quantile(0.90, rate(mailmind_campaign_winner_ctr_bucket[10m])) by (segment)",
+          "legendFormat": "p90 CTR – {{segment}}"
+        }
+      ],
+      "title": "Winner CTR distribution (p50 / p90)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "min": 0, "max": 1 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(mailmind_bayesian_confidence_bucket[10m])) by (segment)",
+          "legendFormat": "p50 confidence – {{segment}}"
+        }
+      ],
+      "title": "Bayesian confidence (p50 by segment)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 4,
+      "targets": [
+        {
+          "expr": "mailmind_prompt_version",
+          "legendFormat": "{{segment}}"
+        }
+      ],
+      "title": "Prompt library version by segment",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(mailmind_pipeline_duration_seconds_bucket[5m])) by (segment)",
+          "legendFormat": "p95 latency – {{segment}}"
+        }
+      ],
+      "title": "Pipeline latency p95 (seconds)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "rate(mailmind_pipeline_errors_total[5m])",
+          "legendFormat": "errors/s"
+        }
+      ],
+      "title": "Pipeline errors / second",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["mailmind"],
+  "title": "MailMind Campaign Optimizer",
+  "uid": "mailmind-v1",
+  "version": 1
+}

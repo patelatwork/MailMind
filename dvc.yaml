@@ -1,0 +1,29 @@
+stages:
+
+  extract_enron_styles:
+    cmd: python scripts/extract_enron_styles.py
+    deps:
+      - scripts/extract_enron_styles.py
+      - data/raw/Enrol/emails.csv
+    params:
+      - enron.max_emails
+      - enron.min_word_count
+    outs:
+      - data/enron_style_samples.json
+
+  generate_crm:
+    cmd: python scripts/generate_crm.py --n_per_segment ${crm.n_per_segment} --seed ${crm.seed}
+    deps:
+      - scripts/generate_crm.py
+    params:
+      - crm.n_per_segment
+      - crm.seed
+    outs:
+      - data/synthetic_crm.csv
+
+  generate_benchmarks:
+    cmd: python scripts/generate_benchmarks.py
+    deps:
+      - scripts/generate_benchmarks.py
+    outs:
+      - data/email_benchmarks.csv
