@@ -1,3 +1,11 @@
 data
 .env
 docs
+mlflow
+mlartifacts
+mlruns
+src/__pycache__
+src/generation/__pycache__
+src/tracking/__pycache__
+src/graph/__pycache__
+src/simulation/__pycache__
