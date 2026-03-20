@@ -7,7 +7,3 @@ scrape_configs:
     static_configs:
       - targets: ["mailmind-api:8000"]
     metrics_path: /metrics
-
-  - job_name: mlflow
-    static_configs:
-      - targets: ["mlflow:5000"]

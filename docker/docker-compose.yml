@@ -6,9 +6,9 @@ services:
       dockerfile: docker/Dockerfile
     ports:
       - "8000:8000"
+    env_file:
+      - ../.env
     environment:
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
       - MLFLOW_TRACKING_URI=http://mlflow:5000
       - MLFLOW_EXPERIMENT_NAME=${MLFLOW_EXPERIMENT_NAME:-mailmind_campaigns}
       - BAYESIAN_CONFIDENCE_THRESHOLD=${BAYESIAN_CONFIDENCE_THRESHOLD:-0.80}
@@ -58,7 +58,8 @@ services:
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - grafana_data:/var/lib/grafana
-      - ../monitoring/grafana_dashboard.json:/etc/grafana/provisioning/dashboards/mailmind.json:ro
+      - ../monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana_dashboard.json:/var/lib/grafana/dashboards/mailmind.json:ro
     depends_on:
       - prometheus
     restart: unless-stopped
