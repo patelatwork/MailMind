@@ -109,7 +109,8 @@ mailmind/
 |
 |-- data/
 |   |-- raw/
-|   |   `-- enron/                      # Raw downloaded Enron .txt email files
+|   |   `-- Enrol/
+|   |       `-- emails.csv             # Enron emails CSV used by style extraction
 |   |-- synthetic_crm.csv               # 800 generated customer profiles
 |   |-- email_benchmarks.csv            # Segment-level CTR and open rate baselines
 |   |-- enron_style_samples.json        # Style features extracted from Enron corpus
@@ -149,7 +150,7 @@ mailmind/
 |-- scripts/
 |   |-- generate_crm.py                 # Produces synthetic_crm.csv
 |   |-- generate_benchmarks.py          # Produces email_benchmarks.csv
-|   |-- extract_enron_styles.py         # Processes raw Enron files into style JSON
+|   |-- extract_enron_styles.py         # Processes Enron CSV into style JSON
 |   |-- run_batch_campaigns.py          # Runs pipeline across full CRM dataset
 |   `-- generate_segment_report.py      # Produces per-segment HTML performance report
 |
@@ -206,12 +207,12 @@ The Enron Email Dataset contains approximately 500,000 real internal business em
 Homepage:  https://www.cs.cmu.edu/~enron/
 Download:  https://www.cs.cmu.edu/~enron/enron_mail_20150507.tar.gz
 Size:      423 MB compressed, approximately 1.7 GB uncompressed
-Format:    Raw .txt files organized in folders by employee mailbox
+Format:    MailMind input expects a CSV file with a `message` column containing raw RFC-style emails
 ```
 
-After downloading, extract the archive and place the contents at `data/raw/enron/` before running `scripts/extract_enron_styles.py`.
+After preparing a CSV with a `message` column, place it at `data/raw/Enrol/emails.csv` before running `scripts/extract_enron_styles.py`.
 
-**What the raw files look like:**
+**What one CSV row's `message` value looks like:**
 
 ```
 From: phillip.allen@enron.com
@@ -252,7 +253,7 @@ These features serve two purposes. First, they establish statistical distributio
 
 ```bash
 python scripts/extract_enron_styles.py \
-  --input_dir data/raw/enron/ \
+  --input_file data/raw/Enrol/emails.csv \
   --output data/enron_style_samples.json \
   --max_emails 10000 \
   --min_word_count 30
@@ -942,7 +943,7 @@ stages:
     cmd: python scripts/extract_enron_styles.py
     deps:
       - scripts/extract_enron_styles.py
-      - data/raw/enron/
+      - data/raw/Enrol/emails.csv
     outs:
       - data/enron_style_samples.json
     params:
@@ -1206,7 +1207,7 @@ The CTR distribution panel shows the spread of simulated CTRs across the last 10
 - Python 3.11 or higher
 - Docker and Docker Compose
 - A free Google Gemini API key (get one at https://aistudio.google.com/apikey)
-- The Enron dataset downloaded and extracted to `data/raw/enron/`
+- Enron emails CSV available at `data/raw/Enrol/emails.csv` (must include a `message` column)
 
 ### Installation
 
