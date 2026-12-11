@@ -1239,7 +1239,17 @@ few_shot_example_count = Gauge(
 
 **What the Grafana dashboard panels show:**
 
-The CTR distribution panel shows the spread of simulated CTRs across the last 100 campaigns per segment, making it easy to see whether one segment consistently outperforms another. The variant win rate panel tracks what percentage of campaigns each variant strategy wins per segment over time; if one variant always wins, the other two are redundant and generation diversity should be adjusted. The Bayesian confidence panel reveals how decisive the evaluator is being; values clustering near 0.81 suggest variants are too similar. The prompt version versus average CTR panel is the primary health indicator of the entire system — an upward trend confirms the evolution loop is working. The pipeline latency panel surfaces slowness in the Gemini API or generation node. The campaigns per hour panel supports rate limit planning.
+| Panel | What it shows | What to watch for |
+|---|---|---|
+| Campaigns / minute by segment | Request traffic per segment | A segment going quiet, or traffic approaching Gemini rate limits |
+| Winner CTR distribution (p50 / p90) | Typical and top winner CTR per segment | Whether one segment consistently outperforms another |
+| Bayesian confidence (p50 by segment) | How decisive the evaluator is | Values hovering near 0.80 mean variants are too similar, causing more retries and more Gemini calls |
+| Prompt library version by segment | The evolution counter | A rising line shows the few-shot library is being updated |
+| Pipeline latency p95 (seconds) | The slowest 5% of requests | Slowness from the Gemini API, or retry loops |
+| Pipeline errors / second | Failed requests | Spikes from API key, quota or parsing problems |
+| Winner content score by segment | Average (solid) and 10th percentile (dashed) content score of winning emails, with a dashed line at the 0.5 neutral mark | Scores dropping toward or below 0.5 mean weak emails are winning, often because Gemini output is not being parsed |
+
+Quantile panels use the standard `histogram_quantile(q, sum by (le, segment) (rate(..._bucket[window])))` form. They show gaps when no campaigns ran in the window.
 
 ---
 
