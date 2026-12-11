@@ -7,6 +7,7 @@ Produces the synthetic "experiment results" that feed the Bayesian evaluator.
 """
 
 import csv
+import os
 from pathlib import Path
 
 import numpy as np
@@ -92,16 +93,38 @@ def load_benchmarks_from_csv(
     return benchmarks
 
 
+def content_effect(
+    content_score: float | None,
+    weight: float | None = None,
+) -> float:
+    """
+    Convert a 0–1 content grade into a CTR shift.
+
+    0.5 is neutral. With the default weight of 0.10, a perfect email
+    (1.0) adds +0.05 to the expected CTR and a very poor one (0.0)
+    subtracts 0.05.
+    """
+    if content_score is None:
+        return 0.0
+    if weight is None:
+        weight = float(os.getenv("CONTENT_WEIGHT", "0.10"))
+    score = max(0.0, min(1.0, float(content_score)))
+    return (score - 0.5) * weight
+
+
 def simulate_variant(
     segment: str,
     strategy: str,
     n_sends: int = 500,
     benchmarks: dict | None = None,
+    content_score: float | None = None,
+    content_weight: float | None = None,
 ) -> SimulationResult:
     """
     Simulate email campaign metrics for a single variant.
 
-    Draws a true CTR from Normal(benchmark + modifier, std_dev),
+    expected CTR = benchmark + strategy modifier + content effect.
+    Draws a true CTR from Normal(expected, std_dev) for luck,
     then simulates individual send/click events via Binomial.
     """
     if benchmarks is None:
@@ -109,10 +132,12 @@ def simulate_variant(
 
     benchmark = benchmarks.get(segment, SEGMENT_BENCHMARKS["general_audience"])
     modifier = STRATEGY_MODIFIERS.get((segment, strategy), 0.0)
+    effect = content_effect(content_score, content_weight)
+    expected_ctr = benchmark["avg_ctr"] + modifier + effect
 
     true_ctr = float(np.clip(
         np.random.normal(
-            loc=benchmark["avg_ctr"] + modifier,
+            loc=expected_ctr,
             scale=benchmark["std_dev_ctr"],
         ),
         0.01,
@@ -135,4 +160,8 @@ def simulate_variant(
         ctr=round(clicks / n_sends, 4),
         open_rate=round(opens / n_sends, 4),
         unsubscribe_rate=round(unsubs / n_sends, 5),
+        expected_ctr=round(expected_ctr, 4),
+        content_score=round(
+            0.5 if content_score is None else float(content_score), 3
+        ),
     )

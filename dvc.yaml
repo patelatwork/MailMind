@@ -4,6 +4,7 @@ stages:
     cmd: python scripts/extract_enron_styles.py
     deps:
       - scripts/extract_enron_styles.py
+      - src/scoring/style.py
       - data/raw/Enrol/emails.csv
     params:
       - enron.max_emails

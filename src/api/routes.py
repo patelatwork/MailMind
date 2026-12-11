@@ -27,6 +27,7 @@ async def generate_email(request: GenerateEmailRequest):
 
     - Segments the customer
     - Generates 3 email variants via Gemini
+    - Scores each variant's text (content score)
     - Runs Bayesian A/B simulation
     - Evolves the prompt library with the winner
     - Returns the winning email and all campaign metadata
@@ -60,6 +61,11 @@ async def generate_email(request: GenerateEmailRequest):
     prom.BAYESIAN_CONFIDENCE.labels(segment=segment).observe(
         state["confidence"]
     )
+    winner_score = (state.get("content_scores") or {}).get(state["winner"])
+    if winner_score:
+        prom.CONTENT_SCORE.labels(segment=segment).observe(
+            winner_score["final"]
+        )
     prom.PROMPT_VERSION.labels(segment=segment).set(
         _version_to_int(state.get("new_prompt_version", "v1"))
     )
@@ -77,6 +83,7 @@ async def generate_email(request: GenerateEmailRequest):
         winning_email=winning,
         all_variants=state["variants"],
         simulation_results=state["simulation_results"],
+        content_scores=state.get("content_scores") or {},
     )
 
 

@@ -2,7 +2,7 @@
 runner.py
 
 Assembles the LangGraph pipeline and provides the entry point for
-running campaigns. Wires all five nodes with conditional retry routing
+running campaigns. Wires all six nodes with conditional retry routing
 and integrates MLflow tracking.
 
 Usage:
@@ -23,6 +23,7 @@ from langgraph.graph import StateGraph, END
 from src.graph.state import CampaignState
 from src.graph.segment_node import segment_node
 from src.graph.generate_node import generate_node
+from src.graph.score_node import score_node
 from src.graph.simulate_node import simulate_node
 from src.graph.evaluate_node import evaluate_node
 from src.graph.evolve_node import evolve_node
@@ -64,19 +65,21 @@ def route_after_evaluate(state: CampaignState) -> str:
 # ── Graph assembly ───────────────────────────────────────────────────
 
 def build_graph() -> StateGraph:
-    """Assemble the five-node LangGraph pipeline."""
+    """Assemble the six-node LangGraph pipeline."""
     graph = StateGraph(CampaignState)
 
     # Node names must not collide with CampaignState keys
     graph.add_node("classify", segment_node)
     graph.add_node("generate", generate_node)
+    graph.add_node("score", score_node)
     graph.add_node("simulate", simulate_node)
     graph.add_node("evaluate", evaluate_node)
     graph.add_node("evolve", evolve_node)
 
     graph.set_entry_point("classify")
     graph.add_edge("classify", "generate")
-    graph.add_edge("generate", "simulate")
+    graph.add_edge("generate", "score")
+    graph.add_edge("score", "simulate")
     graph.add_edge("simulate", "evaluate")
     graph.add_edge("evolve", END)
 
@@ -141,6 +144,7 @@ def run_campaign(
         segment=None,
         variants=None,
         prompt_version=None,
+        content_scores=None,
         simulation_results=None,
         winner=None,
         confidence=None,
@@ -162,6 +166,7 @@ def run_campaign(
         mlflow_logger.log_generation(
             final_state["variants"], final_state["prompt_version"]
         )
+        mlflow_logger.log_content_scores(final_state.get("content_scores"))
         mlflow_logger.log_simulation(final_state["simulation_results"])
 
         # Compute win probabilities for logging
@@ -206,11 +211,15 @@ def run_campaign(
     print(f"Strategy: {winner_email['strategy']}")
     print("-" * 60)
 
+    scores = final_state.get("content_scores") or {}
     for name, r in final_state["simulation_results"].items():
         marker = " <-- WINNER" if name == final_state["winner"] else ""
-        print(f"  Variant {name}: CTR={r['ctr']:.4f}, "
-              f"opens={r['open_rate']:.4f}, "
+        print(f"  Variant {name}: content={r['content_score']:.2f}, "
+              f"expected CTR={r['expected_ctr']:.4f}, "
+              f"CTR={r['ctr']:.4f}, "
               f"clicks={r['clicks']}/{r['sends']}{marker}")
+        for note in (scores.get(name) or {}).get("notes", [])[:3]:
+            print(f"      - {note}")
 
     print("=" * 60 + "\n")
 

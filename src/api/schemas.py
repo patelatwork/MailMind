@@ -55,6 +55,15 @@ class SimulationMetrics(BaseModel):
     ctr: float
     open_rate: float
     unsubscribe_rate: float
+    expected_ctr: float
+    content_score: float
+
+
+class ContentScoreResponse(BaseModel):
+    heuristic: Optional[float] = None
+    llm: Optional[float] = None
+    final: float
+    notes: list[str] = []
 
 
 class GenerateEmailResponse(BaseModel):
@@ -68,3 +77,4 @@ class GenerateEmailResponse(BaseModel):
     winning_email: EmailVariantResponse
     all_variants: dict[str, EmailVariantResponse]
     simulation_results: dict[str, SimulationMetrics]
+    content_scores: dict[str, ContentScoreResponse] = {}

@@ -16,6 +16,11 @@ bayesian:
   n_simulated_sends: 500
   max_generation_retries: 2
 
+content_scoring:
+  scorer: hybrid          # hybrid | heuristic | llm | off
+  weight: 0.10            # CTR shift = (score - 0.5) * weight
+  llm_weight: 0.5         # share of the LLM judge in hybrid mode
+
 generation:
   max_few_shot_examples_per_segment: 5
   num_variants_per_campaign: 3

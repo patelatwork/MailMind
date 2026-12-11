@@ -18,6 +18,7 @@ An intelligent, self-improving email marketing system that generates personalize
   - [LangGraph Orchestration](#langgraph-orchestration)
   - [Node 1: Customer Segmentation](#node-1-customer-segmentation)
   - [Node 2: Variant Generation](#node-2-variant-generation)
+  - [Content Scoring](#content-scoring)
   - [Node 3: Simulation](#node-3-simulation)
   - [Node 4: Evaluation and Bayesian AB Testing](#node-4-evaluation-and-bayesian-ab-testing)
   - [Node 5: Prompt Evolution](#node-5-prompt-evolution)
@@ -72,10 +73,16 @@ Customer CRM Profile (POST /api/v1/generate-email)
 |       benefit-led (A), feature-led (B), social proof-led (C).      |
 |          |                                                         |
 |          v                                                         |
+|  [2b] SCORE NODE                                                   |
+|       Grades each email's actual text 0-1: rule-based checks       |
+|       (subject, length, formality, CTA, personalization) plus      |
+|       an optional Gemini judge.                                    |
+|          |                                                         |
+|          v                                                         |
 |  [3] SIMULATE NODE                                                 |
-|       Samples simulated CTR and open rate for each variant         |
-|       from a Beta distribution seeded by segment benchmarks        |
-|       derived from real published industry data.                   |
+|       Expected CTR = segment benchmark + strategy modifier         |
+|       + content effect. Adds random variation, then simulates      |
+|       500 sends with binomial draws.                               |
 |          |                                                         |
 |          v                                                         |
 |  [4] EVALUATE NODE                                                 |
@@ -629,6 +636,40 @@ As the prompt library accumulates winning examples, the `sorted by historical_ct
 
 ---
 
+### Content Scoring
+
+**What it does:**
+Runs between generation and simulation (`src/graph/score_node.py`, `src/scoring/content_score.py`). It grades the text of every variant from 0.0 (poor) to 1.0 (excellent), so what an email actually says changes its simulated click rate. Without it, only the segment and the strategy label would matter.
+
+**Two scorers, selected with `CONTENT_SCORER`:**
+
+| Mode | What it does | Cost |
+|---|---|---|
+| `heuristic` | Rule-based checks tuned per segment (table below) | Free, instant |
+| `llm` | One Gemini call grades all variants on a 1-10 rubric: relevance, subject, clarity, CTA, trust | 1 LLM call per round |
+| `hybrid` (default) | Average of both, weighted by `CONTENT_LLM_WEIGHT`. Falls back to heuristic alone if the LLM call fails | 1 LLM call per round |
+| `off` | Every variant gets 0.5, so the text has no effect (old behaviour) | Free |
+
+**Heuristic checks:**
+
+| Check | Weight | Rule |
+|---|---|---|
+| Subject | 0.20 | 3-9 words. Penalties for capitals, `!!`, spam phrases |
+| Length | 0.15 | Body inside the segment's ideal range (for example, enterprise 90-220 words) |
+| Formality | 0.20 | Close to the segment's target, calibrated from the Enron corpus: low = 10th percentile, medium = median, high = 75th percentile |
+| CTA | 0.15 | 2-5 words, starts with an action verb, not generic ("Learn More", "Click here") |
+| Personalization | 0.15 | Mentions the customer's role, interests or company size |
+| Persuasion fit | 0.15 | Urgency and numbers rewarded or penalized using `responsive_to_urgency` and `responsive_to_data` from the benchmarks CSV |
+
+**How the score changes the click rate:**
+
+```python
+content_effect = (content_score - 0.5) * CONTENT_WEIGHT   # default weight 0.10
+expected_ctr   = avg_ctr + strategy_modifier + content_effect
+```
+
+A perfect email (1.0) gains 5 CTR points and a very poor one (0.0) loses 5. Each score, with its reasons, is returned by the API, logged to MLflow, and stored with the winning email in the few-shot library.
+
 ### Node 3: Simulation
 
 **What it does:**
@@ -636,7 +677,9 @@ Simulates what would happen if each variant were sent to a real audience. Becaus
 
 **How the simulation works:**
 
-For each variant, the simulator draws a true CTR from a normal distribution centered on the segment benchmark, applies a strategy-specific modifier based on whether the segment responds to urgency or data-driven messaging, then simulates 500 individual send/click events using a binomial draw.
+For each variant, the simulator works out an expected CTR (segment benchmark + strategy modifier + [content effect](#content-scoring)). It then draws a true CTR from a normal distribution centered on that value, which models campaign-to-campaign luck, and simulates 500 individual send/click events using a binomial draw.
+
+The code below is simplified. See `src/simulation/metrics.py` for the version that includes the content effect.
 
 ```python
 import numpy as np
@@ -1281,6 +1324,11 @@ BAYESIAN_CONFIDENCE_THRESHOLD=0.80
 BAYESIAN_N_SAMPLES=50000
 N_SIMULATED_SENDS=500
 MAX_GENERATION_RETRIES=2
+
+# Content scoring (how much the email text affects simulated CTR)
+CONTENT_SCORER=hybrid        # hybrid | heuristic | llm | off
+CONTENT_WEIGHT=0.10          # CTR shift = (score - 0.5) * weight
+CONTENT_LLM_WEIGHT=0.5       # share of the Gemini judge in hybrid mode
 
 # Prompt library
 MAX_FEW_SHOT_EXAMPLES_PER_SEGMENT=5

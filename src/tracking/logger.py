@@ -66,6 +66,22 @@ class MLflowCampaignLogger:
             mlflow.log_artifact(tmp_path)
             Path(tmp_path).unlink(missing_ok=True)
 
+    def log_content_scores(self, scores: dict | None):
+        """Log the 0–1 content grade of each variant."""
+        mlflow.log_param(
+            "content_scorer", os.getenv("CONTENT_SCORER", "hybrid")
+        )
+        mlflow.log_param(
+            "content_weight", float(os.getenv("CONTENT_WEIGHT", "0.10"))
+        )
+        for name, s in (scores or {}).items():
+            metrics = {f"variant_{name}_content_score": s["final"]}
+            if s.get("heuristic") is not None:
+                metrics[f"variant_{name}_content_heuristic"] = s["heuristic"]
+            if s.get("llm") is not None:
+                metrics[f"variant_{name}_content_llm"] = s["llm"]
+            mlflow.log_metrics(metrics)
+
     def log_simulation(self, results: dict):
         """Log simulation metrics for each variant."""
         for name, r in results.items():
@@ -74,6 +90,7 @@ class MLflowCampaignLogger:
                 f"variant_{name}_open_rate": r["open_rate"],
                 f"variant_{name}_sends": r["sends"],
                 f"variant_{name}_clicks": r["clicks"],
+                f"variant_{name}_expected_ctr": r.get("expected_ctr", 0.0),
             })
 
     def log_evaluation(

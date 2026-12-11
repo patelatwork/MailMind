@@ -23,6 +23,7 @@ def evolve_node(state: CampaignState) -> dict:
     winner_key = state["winner"]
     winner_email = state["variants"][winner_key]
     winner_ctr = state["simulation_results"][winner_key]["ctr"]
+    winner_score = (state.get("content_scores") or {}).get(winner_key)
     prompt_ver = state.get("prompt_version", "v1")
 
     library_path = Path(f"data/few_shot_examples/{segment}.json")
@@ -40,6 +41,7 @@ def evolve_node(state: CampaignState) -> dict:
         "cta": winner_email["cta"],
         "strategy": winner_email["strategy"],
         "historical_ctr": winner_ctr,
+        "content_score": winner_score["final"] if winner_score else None,
         "campaign_id": state["campaign_id"],
         "prompt_version": prompt_ver,
     }

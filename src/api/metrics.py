@@ -28,6 +28,13 @@ BAYESIAN_CONFIDENCE = Histogram(
     buckets=[0.50, 0.60, 0.70, 0.80, 0.85, 0.90, 0.95, 1.0],
 )
 
+CONTENT_SCORE = Histogram(
+    "mailmind_winner_content_score",
+    "Content score (0-1) of the winning variant per campaign",
+    ["segment"],
+    buckets=[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+)
+
 PROMPT_VERSION = Gauge(
     "mailmind_prompt_version",
     "Current prompt library version number per segment",
